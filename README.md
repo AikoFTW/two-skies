@@ -2,7 +2,7 @@
 
 Her sky in Morocco and his in Washington, side by side, live. The sun, the moon's shape and the stars are calculated for each place, and the page says when both can see the moon at the same time. If it rains in one place, it rains on that side: the clouds, rain, snow, fog, wind and temperature are the real ones. Slide to move through the day, 12 hours back or ahead.
 
-Each sky has a sound button: crickets at night, birds in the morning, rain when it rains, and wind. One place plays at a time.
+Each sky has a sound button: crickets at night, birds in the morning, rain when it rains, wind, and the ocean on her side. One place plays at a time, with a volume slider that remembers its setting.
 
 ![Preview](public/img/preview.jpg)
 

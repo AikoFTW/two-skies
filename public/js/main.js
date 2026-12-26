@@ -180,9 +180,14 @@
   learn(); setInterval(learn, 6e4);
   const horns = views.map(v => v.el.querySelector('.hear'));
   horns.forEach((horn, i) => horn.addEventListener('click', () => {
-    const id = Sound.on === views[i].id ? null : views[i].id; Sound.play(id, views.map(v => v.id)); dirty = true;
-    horns.forEach((h, k) => h.setAttribute('aria-pressed', views[k].id === id));
+    const id = Sound.on === views[i].id ? null : views[i].id; Sound.play(id, views.map(v => ({ id: v.id, sea: !!v.p.sea }))); dirty = true;
+    horns.forEach((h, k) => { h.setAttribute('aria-pressed', views[k].id === id); vols[k].hidden = views[k].id !== id; });
   }));
+  // One volume for both skies, remembered on this phone.
+  const vols = views.map(v => v.el.querySelector('.vol')), knobs = vols.map(v => v.firstElementChild);
+  const loudness = n => { n = Math.min(100, Math.max(0, Number.isFinite(n) ? n : 50)); knobs.forEach(k => { k.value = n; }); Sound.volume(n / 100); };
+  let kept = null; try { kept = localStorage.getItem('volume'); } catch { /* private mode */ } loudness(kept === null ? 50 : +kept);
+  knobs.forEach(k => k.addEventListener('input', () => { loudness(+k.value); try { localStorage.setItem('volume', k.value); } catch { /* private mode */ } }));
 
   window.skies = { views, set weather(w) { weather = w; learned = Date.now() + 9e8; dirty = true; }, at(iso) { held = true; fixed = +new Date(iso); shift.m = 0; sunKey = moonKey = ''; bothNext = null; shown = ''; refresh(false); views.forEach(v => draw(v, 1)); return views.map(v => ({ sun: +(v.sun.alt / rad).toFixed(1), moon: +(v.moon.alt / rad).toFixed(1), full: +v.full.toFixed(2), stars: v.stars.length, text: v.el.querySelector('.info').innerText.replace(/\s+/g, ' ') })); }, go() { held = false; fixed = null; dirty = true; } };
 })().catch(e => { console.error(e); document.getElementById('moon').textContent = 'وقع مشكل. عاودي حلي الصفحة.'; });
