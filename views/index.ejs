@@ -31,8 +31,8 @@
     <button type="button" id="now">دابا</button>
     <button type="button" id="sound" aria-pressed="false" aria-label="الصوت"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="currentColor"/><path class="wave" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="mute" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
   </div>
-  <% if (live) { %><p id="credit" hidden>الطقس من <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></p><% } %>
 </footer>
+<!-- Weather data by Open-Meteo.com, CC BY 4.0 -->
 <script type="application/json" id="data"><%- json(skies) %></script>
 <script src="<%= asset('/vendor/gsap/gsap.min.js') %>"></script>
 <script src="<%= asset('/vendor/astronomy/astronomy.browser.min.js') %>"></script>

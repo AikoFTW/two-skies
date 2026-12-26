@@ -174,7 +174,7 @@
   let learned = 0;
   async function learn() {
     if (!('live' in document.body.dataset) || Date.now() - learned < 5 * 6e4) return; learned = Date.now();
-    try { const res = await fetch('/weather'); if (!res.ok) throw Error(res.status); weather = await res.json(); $('#credit').hidden = false; } catch { learned = Date.now() - 4 * 6e4; }        // no weather: the plain sky stays, and it asks again in a minute
+    try { const res = await fetch('/weather'); if (!res.ok) throw Error(res.status); weather = await res.json(); } catch { learned = Date.now() - 4 * 6e4; }        // no weather: the plain sky stays, and it asks again in a minute
     dirty = true;
   }
   learn(); setInterval(learn, 6e4);
