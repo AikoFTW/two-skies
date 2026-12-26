@@ -7,6 +7,7 @@ const express = require('express');
 const helmet = require('helmet');
 const compression = require('compression');
 const { port, host, skies } = require('./config');
+const weather = require('./weather')(skies);
 
 const app = express();
 app.set('view engine', 'ejs');
@@ -36,7 +37,12 @@ app.locals.json = v => JSON.stringify(v).replace(/</g, '\\u003c');   // safe ins
 
 app.get('/', (req, res) => {
   res.set('Cache-Control', 'no-cache');
-  res.render('index', { skies, origin: `${req.protocol}://${req.get('host')}` });
+  res.render('index', { skies, live: true, origin: `${req.protocol}://${req.get('host')}` });
+});
+app.get('/weather', async (req, res) => {
+  const w = await weather();
+  if (!w) return res.status(503).json({ error: 'No weather right now' });
+  res.set('Cache-Control', 'no-cache').json(w);
 });
 app.get('/health', (req, res) => res.json({ ok: true }));
 app.use((req, res) => res.status(404).render('404'));

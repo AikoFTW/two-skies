@@ -42,16 +42,18 @@
     c.putImageData(img, 0, 0);
   }
 
+  let weather = null;                                 // filled in once the server answers
+
   // ---------- one sky ----------
   const views = Object.entries(places).map(([id, p]) => {
     p.eye = new A.Observer(p.lat, p.lon, 0);
     const el = $('#' + id), canvas = el.querySelector('canvas'), small = document.createElement('canvas'), still = document.createElement('canvas'), front = document.createElement('canvas');
-    return { p, el, canvas, ctx: canvas.getContext('2d'), small, sctx: small.getContext('2d'), still, hctx: still.getContext('2d'), front, fctx: front.getContext('2d'), stars: [] };
+    return { id, p, el, canvas, ctx: canvas.getContext('2d'), small, sctx: small.getContext('2d'), still, hctx: still.getContext('2d'), front, fctx: front.getContext('2d'), stars: [] };
   });
   const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t), css = (c, a = 1) => `rgba(${c.map(x => Math.round(Math.min(255, Math.max(0, x)))).join()},${a})`, dpr = Math.min(devicePixelRatio || 1, 2);
   function fit(v) {
     v.w = v.canvas.clientWidth; v.h = v.canvas.clientHeight; for (const c of [v.canvas, v.still, v.front]) { c.width = Math.round(v.w * dpr); c.height = Math.round(v.h * dpr); }
-    v.ground = v.h - Math.max(134, Math.min(v.h * .33, 200)); v.top = Math.max(14, v.h * .05); v.land = Land[v.p.land](v.w, v.h, v.ground);
+    v.ground = v.h - Math.max(150, Math.min(v.h * .35, 205)); v.top = Math.max(14, v.h * .05); v.land = Land[v.p.land](v.w, v.h, v.ground);
   }
   const lift = alt => alt > 0 ? Math.pow(alt / TOP, .74) : alt / TOP * 1.6;      // low suns and moons get a little more room above the roofs
   const xy = (v, { az, alt }) => [mod(az - LOW + Math.PI / 4, 2 * Math.PI) / WIDE * v.w - v.w / 6, v.ground - lift(alt) * (v.ground - v.top)];
@@ -65,6 +67,13 @@
     c.drawImage(v.small, .5, .5, W - 1, H - 1, 0, 0, w, ground + 2); c.drawImage(v.small, .5, H - 1.4, W - 1, .3, 0, ground, w, 60);
     if (!quick) { c.globalAlpha = .5; c.fillStyle = grain(c); c.fillRect(0, 0, w, ground); c.globalAlpha = 1; }
     v.dusk = dusk; v.sun = sun; v.moon = moon; v.full = full;
+    const now = v.weather = Weather.when(weather?.[v.id], +t), cover = now ? now.cloud / 100 : 0, wet = now ? Weather.kind(now.code) : 'dry', thick = Math.max(0, cover - .45) / .55 * (wet === 'dry' ? .8 : 1);
+    if (now) {
+      const lum = q => .3 * q[0] + .55 * q[1] + .15 * q[2], over = sky.at(.5, .35), edge = sky.at(Math.min(.98, Math.max(.02, xy(v, sun)[0] / w)), .93), bright = Math.min(1, Math.max(0, (sun.alt / rad + 7) / 17)), low = Math.exp(-Math.pow((sun.alt / rad - 1) / 6, 2));
+      const grey = mix([15, 20, 36], [158, 170, 184], bright), rainy = wet === 'dry' ? 1 : .80; v.grey = { a: thick * .88, fill: css(mix(grey, over, .22).map(x => x * rainy)) }; v.mist = mix([44, 52, 78], [214, 220, 226], bright).map(Math.round).join();
+      const lit = mix(mix([62, 72, 104].map(x => x * (1 + .5 * full * Math.max(0, Math.sin(moon.alt)))), [255, 255, 255], bright), mix(edge, [255, 205, 170], .45), low * .62 * (1 - thick)).map(x => x * (1 - .20 * thick) * rainy), shade = mix(mix([20, 25, 44], [132, 146, 166], bright), over, .30).map(x => x * (1 - .16 * thick) * rainy);
+      for (const i of [0, 1]) Weather.tint(v, i, cover, lit.map(Math.round).join(), shade.map(Math.round).join());
+    } else v.grey = null;
 
     const R = Math.min(w, h) * .036, s = xy(v, sun);
     if (sun.alt > -2 * rad) {
@@ -77,7 +86,7 @@
     const day = Math.min(1, Math.max(0, (sun.alt / rad + 5) / 16)), haze = mix(sky.at(.5, .97), sky.at(Math.min(.99, Math.max(0, s[0] / w)), .97), .35), wash = p.land === 'washington';
     const tones = wash ? [[92, 116, 138], [58, 92, 96], [34, 68, 52], [17, 42, 33]] : [[150, 128, 122], [160, 120, 98], [178, 112, 78], [112, 62, 44]], nights = wash ? [[26, 34, 62], [20, 28, 52], [12, 19, 36], [6, 10, 21]] : [[32, 32, 62], [27, 26, 52], [21, 19, 40], [11, 10, 24]];
     const moonlit = 1 + .5 * dusk * full * Math.max(0, Math.sin(moon.alt));
-    v.land.layers.forEach((path, i) => { const own = mix(nights[i].map(x => x * moonlit), tones[i], day), far = [.52, .34, .12, 0][i] * (.35 + .65 * Math.max(day, 1 - dusk)); c.fillStyle = css(mix(own, haze, far)); c.fill(path);
+    v.land.layers.forEach((path, i) => { const own = mix(nights[i].map(x => x * moonlit), tones[i], day), far = [.52, .34, .12, 0][i] * (.35 + .65 * Math.max(day, 1 - dusk)); const base = mix(own, haze, far * (1 - thick * .5)), flatGrey = (.3 * base[0] + .55 * base[1] + .15 * base[2]) * .92; c.fillStyle = css(mix(base, [flatGrey * .95, flatGrey, flatGrey * 1.08], thick * .45).map(x => x * (1 - thick * .20))); c.fill(path); if (wet === 'snow' && i > 1) { c.save(); c.clip(path); c.fillStyle = css([255, 255, 255], (.06 + .16 * day) * (i === 2 ? 1 : .6)); c.fillRect(0, 0, w, h); c.restore(); }
       if (i === 0 && v.land.snow) { c.save(); c.clip(path); c.fillStyle = css(mix(mix([70, 82, 120], [255, 255, 255], day), haze, .22)); c.fill(v.land.snow); c.restore(); }
       if (i === 2 && v.land.house) { c.fillStyle = css(mix([14, 14, 26], [120, 84, 66], day)); c.fill(v.land.house); }
       if (i === (v.land.house ? 3 : 2)) v.land.lights.filter(l => !l[4]).forEach(l => lamp(c, l, dusk)); if (i === 3) v.land.lights.filter(l => l[4]).forEach(l => lamp(c, l, dusk)); });
@@ -88,8 +97,8 @@
     if (dusk > 0) for (const [ra, dec, mag, bv] of STARS) {
       const H = (lst - ra) * rad, sd = Math.sin(dec * rad), cd = Math.cos(dec * rad), alt = Math.asin(sd * sl + cd * cl * Math.cos(H)); if (alt < .02) continue;
       const az = mod(Math.atan2(-cd * Math.sin(H), sd * cl - cd * sl * Math.cos(H)), 2 * Math.PI), [x, y] = xy(v, { az, alt }); if (x < 0 || x > w) continue;
-      const seen = Math.min(1, Math.max(0, (dusk - Math.max(0, mag) * .13) * 2)) * Math.min(1, alt * 5) * (1 - .4 * full * (moon.alt > 0 ? 1 : 0) * (mag > 2.5 ? 1 : .3)); if (seen <= 0) continue;
-      v.stars.push([x, y, Math.max(.55, 1.95 - mag * .29), Math.min(1, 1.15 - mag * .15) * seen, bv > 1.1 ? '#ffd9b0' : bv < .1 ? '#cfe0ff' : '#ffffff', ra]);
+      const seen = Math.min(1, Math.max(0, (dusk - Math.max(0, mag) * .13) * 2)) * Math.min(1, alt * 5) * (1 - .4 * full * (moon.alt > 0 ? 1 : 0) * (mag > 2.5 ? 1 : .3)); if (seen * (1 - cover) <= .02) continue;
+      v.stars.push([x, y, Math.max(.55, 1.95 - mag * .29), Math.min(1, 1.15 - mag * .15) * seen * (1 - cover * .8), bv > 1.1 ? '#ffd9b0' : bv < .1 ? '#cfe0ff' : '#ffffff', ra]);
     }
     if (moon.alt > -3 * rad) paintMoon(moon, sun, dusk);
     v.moonPic ??= document.createElement('canvas'); v.moonPic.width = v.moonPic.height = disc.width; if (moon.alt > -3 * rad) v.moonPic.getContext('2d').drawImage(disc, 0, 0);
@@ -111,8 +120,10 @@
       if (v.dusk > 0) { const g = c.createRadialGradient(...m, R * .8, ...m, R * 6); for (const [q, k] of [[0, .34], [.12, .19], [.3, .085], [.55, .028], [.8, .006]]) g.addColorStop(q, `rgba(222,230,255,${k * v.dusk * v.full})`); g.addColorStop(1, 'rgba(222,230,255,0)'); c.globalAlpha = 1; c.fillStyle = g; c.fillRect(m[0] - R * 6, m[1] - R * 6, R * 12, R * 12); }
       c.globalAlpha = .62 + .38 * v.dusk; c.drawImage(v.moonPic, m[0] - R * 1.02, m[1] - R * 1.02, R * 2.04, R * 2.04);
     }
-    c.restore(); c.globalAlpha = 1;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(v.front, 0, 0);
+    c.restore(); c.globalAlpha = 1; c.save(); c.beginPath(); c.rect(0, 0, v.w, v.ground + 50); c.clip();
+    Weather.sky(v, c, v.weather, time, calm); c.restore();
+    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(v.front, 0, 0); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    Weather.fall(v, c, v.weather, time, calm, v.dusk);
   }
 
   // ---------- words ----------
@@ -124,6 +135,11 @@
   }
   function tell(t, exact) {
     tick(t);
+    for (const v of views) {
+      const box = v.el.querySelector('.temp'), w = v.weather; box.hidden = !w;
+      if (w) { box.querySelector('b').textContent = `${Math.round(w.t) || 0}°`; box.querySelector('span').textContent = Weather.word(w, v.sun.alt > -1 * rad); }
+      const soon = new Date(+t + 6e5); Sound.set(v.id, { sun: v.sun.alt / rad, rising: place('Sun', v.p, soon).alt > v.sun.alt, weather: w });
+    }
     const key = views.map(v => wall(v.p, t).day).join();
     if (key !== sunKey && exact) {
       sunKey = key;
@@ -150,9 +166,19 @@
   gsap.ticker.add(time => {
     if (held) return; const now = performance.now(), quick = now - moving < 160;
     if (dirty || now - last > 15000) { refresh(quick); last = now; dirty = quick; }
-    tick(at()); for (const v of views) draw(v, time);
+    tick(at()); Sound.step(); for (const v of views) draw(v, time);
   });
-  document.addEventListener('visibilitychange', () => { dirty = true; });
+  document.addEventListener('visibilitychange', () => { dirty = true; Sound.rest(document.hidden); if (!document.hidden) learn(); });
 
-  window.skies = { views, at(iso) { held = true; fixed = +new Date(iso); shift.m = 0; sunKey = moonKey = ''; bothNext = null; shown = ''; refresh(false); views.forEach(v => draw(v, 1)); return views.map(v => ({ sun: +(v.sun.alt / rad).toFixed(1), moon: +(v.moon.alt / rad).toFixed(1), full: +v.full.toFixed(2), stars: v.stars.length, text: v.el.querySelector('.info').innerText.replace(/\s+/g, ' ') })); }, go() { held = false; fixed = null; dirty = true; } };
+  // ---------- weather and sound ----------
+  let learned = 0;
+  async function learn() {
+    if (!('live' in document.body.dataset) || Date.now() - learned < 5 * 6e4) return; learned = Date.now();
+    try { const res = await fetch('/weather'); if (!res.ok) throw Error(res.status); weather = await res.json(); $('#credit').hidden = false; } catch { learned = Date.now() - 4 * 6e4; }        // no weather: the plain sky stays, and it asks again in a minute
+    dirty = true;
+  }
+  learn(); setInterval(learn, 6e4);
+  const horn = $('#sound'); horn.addEventListener('click', async () => { horn.setAttribute('aria-pressed', await Sound.toggle(views.map(v => v.id))); dirty = true; });
+
+  window.skies = { views, set weather(w) { weather = w; learned = Date.now() + 9e8; dirty = true; }, at(iso) { held = true; fixed = +new Date(iso); shift.m = 0; sunKey = moonKey = ''; bothNext = null; shown = ''; refresh(false); views.forEach(v => draw(v, 1)); return views.map(v => ({ sun: +(v.sun.alt / rad).toFixed(1), moon: +(v.moon.alt / rad).toFixed(1), full: +v.full.toFixed(2), stars: v.stars.length, text: v.el.querySelector('.info').innerText.replace(/\s+/g, ' ') })); }, go() { held = false; fixed = null; dirty = true; } };
 })().catch(e => { console.error(e); document.getElementById('moon').textContent = 'وقع مشكل. عاودي حلي الصفحة.'; });
