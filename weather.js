@@ -1,6 +1,6 @@
 'use strict';
-// The real weather in both places, from Open-Meteo (free, no key). Asked for once every 10 minutes at most, however many people look.
-const FIELDS = ['temperature_2m', 'weather_code', 'cloud_cover', 'precipitation', 'snowfall', 'wind_speed_10m', 'wind_direction_10m'], KEEP = 10 * 60e3, OLD = 3 * 3600e3;
+// The real weather in both places, from Open-Meteo (free, no key). Asked for once every 2 minutes at most, however many people look.
+const FIELDS = ['temperature_2m', 'weather_code', 'cloud_cover', 'precipitation', 'snowfall', 'wind_speed_10m', 'wind_direction_10m'], KEEP = 2 * 60e3 - 5e3, OLD = 3 * 3600e3;
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const pick = (o, i) => { const v = FIELDS.map(f => num(i === undefined ? o[f] : o[f][i])); return { t: v[0], code: v[1], cloud: v[2], rain: v[3], snow: v[4], wind: v[5], dir: v[6] }; };
 
@@ -15,10 +15,10 @@ module.exports = skies => {
   }
   return async () => {
     const now = Date.now();
-    if (now - savedAt > KEEP && now - triedAt > 60e3 && !asking) {
+    if (now - savedAt > KEEP && now - triedAt > 50e3 && !asking) {
       triedAt = now; asking = ask().then(w => { saved = w; savedAt = Date.now(); }).catch(e => console.error('Weather:', e.message)).finally(() => { asking = null; });
     }
-    if (asking && !saved) await asking;
+    if (asking) await asking;                                   // whoever asks gets the fresh answer, not the one before
     return saved && now - savedAt < OLD ? saved : null;          // a little old is fine, very old is not
   };
 };

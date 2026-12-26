@@ -14,7 +14,7 @@ npm start               # http://localhost:3335
 `npm run dev` restarts on changes, `npm test` checks the server, `npm run build` writes `dist/skies.html`, the whole page in one file (sounds yes, live weather no: that needs the server).
 
 - `config.js`: the two places, rounded to about 10 km so the page never shows an address
-- `weather.js`: asks [Open-Meteo](https://open-meteo.com/) at most once every 10 minutes and shares the answer with everyone. If it can't be reached, the page simply shows a clear sky without a temperature
+- `weather.js`: asks [Open-Meteo](https://open-meteo.com/) at most once every 2 minutes and shares the answer with everyone. If it can't be reached, the page simply shows a clear sky without a temperature
 - `public/js/clouds.js`: clouds, rain, snow, fog and lightning
 - `public/js/sound.js`: the sounds, made in the browser without recordings
 - `public/js/sky.js`: sky colour from sunlight scattering through air

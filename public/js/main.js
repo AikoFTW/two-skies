@@ -173,8 +173,8 @@
   // ---------- weather and sound ----------
   let learned = 0;
   async function learn() {
-    if (!('live' in document.body.dataset) || Date.now() - learned < 5 * 6e4) return; learned = Date.now();
-    try { const res = await fetch('/weather'); if (!res.ok) throw Error(res.status); weather = await res.json(); } catch { learned = Date.now() - 4 * 6e4; }        // no weather: the plain sky stays, and it asks again in a minute
+    if (!('live' in document.body.dataset) || Date.now() - learned < 55e3) return; learned = Date.now();
+    try { const res = await fetch('/weather'); if (!res.ok) throw Error(res.status); weather = await res.json(); } catch { /* keep the last weather, or the plain sky, and ask again in a minute */ }
     dirty = true;
   }
   learn(); setInterval(learn, 6e4);
