@@ -53,7 +53,8 @@
   const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t), css = (c, a = 1) => `rgba(${c.map(x => Math.round(Math.min(255, Math.max(0, x)))).join()},${a})`, dpr = Math.min(devicePixelRatio || 1, 2);
   function fit(v) {
     v.w = v.canvas.clientWidth; v.h = v.canvas.clientHeight; for (const c of [v.canvas, v.still, v.front]) { c.width = Math.round(v.w * dpr); c.height = Math.round(v.h * dpr); }
-    v.ground = v.h - Math.max(150, Math.min(v.h * .35, 205)); v.top = Math.max(14, v.h * .05); v.land = Land[v.p.land](v.w, v.h, v.ground);
+    const letters = parseFloat(getComputedStyle(v.el.querySelector('.info')).fontSize); v.ground = v.h - Math.min(v.h * .55, letters * 6.2 + Math.min(v.w, v.h * 1.3) * .13);   // the houses always stand above the words
+    v.top = Math.max(14, v.h * .05); v.land = Land[v.p.land](v.w, v.h, v.ground);
   }
   const lift = alt => alt > 0 ? Math.pow(alt / TOP, .74) : alt / TOP * 1.6;      // low suns and moons get a little more room above the roofs
   const xy = (v, { az, alt }) => [mod(az - LOW + Math.PI / 4, 2 * Math.PI) / WIDE * v.w - v.w / 6, v.ground - lift(alt) * (v.ground - v.top)];
