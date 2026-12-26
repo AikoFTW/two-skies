@@ -70,7 +70,7 @@
     const now = v.weather = Weather.when(weather?.[v.id], +t), cover = now ? now.cloud / 100 : 0, wet = now ? Weather.kind(now.code) : 'dry', thick = Math.max(0, cover - .45) / .55 * (wet === 'dry' ? .8 : 1);
     if (now) {
       const lum = q => .3 * q[0] + .55 * q[1] + .15 * q[2], over = sky.at(.5, .35), edge = sky.at(Math.min(.98, Math.max(.02, xy(v, sun)[0] / w)), .93), bright = Math.min(1, Math.max(0, (sun.alt / rad + 7) / 17)), low = Math.exp(-Math.pow((sun.alt / rad - 1) / 6, 2));
-      const grey = mix([15, 20, 36], [158, 170, 184], bright), rainy = wet === 'dry' ? 1 : .80; v.grey = { a: thick * .88, fill: css(mix(grey, over, .22).map(x => x * rainy)) }; v.mist = mix([44, 52, 78], [214, 220, 226], bright).map(Math.round).join();
+      const grey = mix([15, 20, 36], [158, 170, 184], bright), rainy = wet === 'dry' ? 1 : wet === 'rain' || wet === 'storm' ? .94 - .32 * Weather.power(now.code, now.rain) : .84; v.grey = { a: thick * .88, fill: css(mix(grey, over, .22).map(x => x * rainy)) }; v.mist = mix([44, 52, 78], [214, 220, 226], bright).map(Math.round).join();
       const lit = mix(mix([62, 72, 104].map(x => x * (1 + .5 * full * Math.max(0, Math.sin(moon.alt)))), [255, 255, 255], bright), mix(edge, [255, 205, 170], .45), low * .62 * (1 - thick)).map(x => x * (1 - .20 * thick) * rainy), shade = mix(mix([20, 25, 44], [132, 146, 166], bright), over, .30).map(x => x * (1 - .16 * thick) * rainy);
       for (const i of [0, 1]) Weather.tint(v, i, cover, lit.map(Math.round).join(), shade.map(Math.round).join());
     } else v.grey = null;

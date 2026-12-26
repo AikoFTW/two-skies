@@ -17,8 +17,8 @@ const Weather = (() => {
     x.putImageData(img, 0, 0); if (sheets.size > 24) sheets.delete(sheets.keys().next().value); sheets.set(key, c); return c;
   }
   const kind = c => c >= 95 ? 'storm' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : (c >= 51 && c <= 67) || (c >= 80 && c <= 82) ? 'rain' : c === 45 || c === 48 ? 'fog' : 'dry';
-  const power = (c, mm) => ({ 51: .22, 53: .32, 55: .45, 56: .25, 57: .4, 61: .45, 63: .7, 65: 1, 66: .45, 67: .9, 71: .35, 73: .65, 75: 1, 77: .4, 80: .5, 81: .75, 82: 1, 85: .5, 86: 1, 95: .8, 96: .9, 99: 1 })[c] ?? clamp(mm / 5);
-  const word = (w, day) => { const k = kind(w.code), p = power(w.code, w.rain); return k === 'storm' ? 'الرعد' : k === 'snow' ? 'كيطيح الثلج' : k === 'fog' ? 'الضباب' : k === 'rain' ? (p < .4 ? 'شتا خفيفة' : p > .8 ? 'شتا قوية' : 'الشتا') : w.cloud > 80 ? 'مغيم' : w.cloud > 35 ? 'شوية غيوم' : day ? 'مشمس' : 'صافي'; };
+  const power = (c, mm) => ({ 51: .12, 53: .2, 55: .32, 56: .15, 57: .32, 61: .38, 63: .65, 65: 1, 66: .38, 67: .95, 71: .35, 73: .65, 75: 1, 77: .4, 80: .42, 81: .7, 82: 1, 85: .5, 86: 1, 95: .8, 96: .9, 99: 1 })[c] ?? clamp(mm / 5);
+  const word = (w, day) => { const k = kind(w.code), p = power(w.code, w.rain); return k === 'storm' ? 'الرعد' : k === 'snow' ? 'كيطيح الثلج' : k === 'fog' ? 'الضباب' : k === 'rain' ? (p < .25 ? 'رشات خفيفة' : p < .5 ? 'شتا خفيفة' : p > .8 ? 'شتا قوية' : 'الشتا') : w.cloud > 80 ? 'مغيم' : w.cloud > 35 ? 'شوية غيوم' : day ? 'مشمس' : 'صافي'; };
 
   // The weather at any moment on the slider: now, or between two hours.
   function when(data, t) {
@@ -49,11 +49,18 @@ const Weather = (() => {
   function drops(v, c, w, time, calm, dusk) {
     if (!w) return; const k = kind(w.code), p = power(w.code, w.rain), { w: X, h: Y } = v, t = calm ? 3 : time, blow = clamp(w.wind / 45) * (w.dir > 180 ? 1 : -1);
     if (k === 'fog') { for (let i = 0; i < 4; i++) { const y = v.ground - Y * .20 + i * Y * .085, g = c.createLinearGradient(0, y - Y * .12, 0, y + Y * .12), a = .34 + .05 * sin(t * .15 + i), f = v.mist; g.addColorStop(0, `rgba(${f},0)`); g.addColorStop(.5, `rgba(${f},${a})`); g.addColorStop(1, `rgba(${f},0)`); c.fillStyle = g; c.fillRect(0, y - Y * .12, X, Y * .24); } return; }
-    const bits = v.bits ??= Array.from({ length: 420 }, () => [random(), random(), random(), random()]), n = floor(min(420, X * Y / 700) * (k === 'snow' ? .25 + p * .6 : .18 + p * .82));
+    const bits = v.bits ??= Array.from({ length: 760 }, () => [random(), random(), random(), random()]), n = floor(min(420, X * Y / 700) * (k === 'snow' ? .25 + p * .6 : .18 + p * .82));
     if (k === 'rain' || k === 'storm') {
-      for (const deep of [0, 1]) {                // far drops are fine and faint, near ones longer
-        c.beginPath(); for (let i = deep; i < n; i += 2) { const [a, b, z] = bits[i], sp = (deep ? 1.55 : 1.05) + z * .3, L = Y * (deep ? .058 : .034) * (.7 + p * .5), f = (b + t * sp) % 1, y = f * (Y + L * 2) - L, x = ((a * 1.4 + blow * .35 * f) % 1.4 + 1.4) % 1.4 * X - X * .2; c.moveTo(x, y); c.lineTo(x - blow * L * .55, y - L); }
-        c.lineWidth = deep ? 1.15 : .8; c.strokeStyle = `rgba(214,228,246,${(deep ? .42 : .26) * (dusk > .5 ? .72 : 1)})`; c.stroke();
+      // Light rain: few, thin, slow drops. Heavy rain: many, long, fast ones, with spray and a grey veil.
+      const go = (a, b) => a + (b - a) * p, many = floor(min(760, X * Y / 260) * (.05 + .95 * p * p)), bright = dusk > .5 ? .72 : 1;
+      if (p > .5 && c.globalAlpha === 1) { const end = v.ground + (Y - v.ground) * .22, g = c.createLinearGradient(0, 0, 0, end), a = (p - .5) * .58; g.addColorStop(0, `rgba(${v.mist},0)`); g.addColorStop(v.ground / end * .86, `rgba(${v.mist},${a})`); g.addColorStop(1, `rgba(${v.mist},0)`); c.fillStyle = g; c.fillRect(0, 0, X, end); }
+      for (const deep of [0, 1]) {
+        c.beginPath(); for (let i = deep; i < many; i += 2) { const [a, b, z] = bits[i], sp = (deep ? 1.5 : 1) * go(.62, 1.75) * (.88 + z * .24), L = Y * (deep ? go(.022, .105) : go(.014, .062)), f = (b + t * sp) % 1, y = f * (Y + L * 2) - L, x = ((a * 1.4 + blow * .35 * f) % 1.4 + 1.4) % 1.4 * X - X * .2; c.moveTo(x, y); c.lineTo(x - blow * L * .55, y - L); }
+        c.lineWidth = deep ? go(.8, 1.5) : go(.6, 1); c.strokeStyle = `rgba(214,228,246,${(deep ? go(.36, .50) : go(.24, .34)) * bright})`; c.stroke();
+      }
+      if (p > .4) {                               // splashes on the ground
+        c.beginPath(); const s = floor(X / 7 * (p - .3)); for (let i = 0; i < s; i++) { const [a, b, z, q] = bits[i], f = (q + t * (2.2 + z)) % 1, x = (a * 97 + floor(t * (2.2 + z) + q) * .618) % 1 * X, y = v.ground + (Y - v.ground) * (.24 + b * .7), r = f * go(2, 6); c.moveTo(x + r, y); c.ellipse(x, y, r, r * .32, 0, 0, 7); }
+        c.lineWidth = .8; c.strokeStyle = `rgba(214,228,246,${.30 * bright})`; c.stroke();
       }
       if (k === 'storm' && !calm) { const beat = t % 11, flash = beat < .12 ? 1 - beat / .12 : beat > .2 && beat < .5 ? (.5 - beat) / .3 * .6 : 0; if (flash > 0) { c.fillStyle = `rgba(214,222,255,${flash * .28})`; c.fillRect(0, 0, X, v.ground + 40); } }
     } else if (k === 'snow') {
