@@ -19,6 +19,8 @@ const server = app.listen(0, '127.0.0.1', async () => {
       assert.strictEqual(r.status, 200, f);
       assert(/\?v=\w{10}$/.test(f) && r.headers.get('cache-control').includes('immutable'), f + ' is fingerprinted');
     }
+    const sounds = Object.values(JSON.parse(html.match(/id="sounds">(.*?)<\/script>/s)[1])); assert.strictEqual(sounds.length, 6);
+    for (const f of sounds) { const r = await fetch(base + f); assert(r.status === 200 && r.headers.get('content-type') === 'audio/mpeg' && /\?v=\w{10}$/.test(f), f); }
     assert.strictEqual((await fetch(base + '/js/main.js')).headers.get('cache-control'), 'no-cache');
     for (const f of ['/fonts/amiri-arabic-700-normal.woff2', '/img/preview.jpg', '/health']) assert.strictEqual((await fetch(base + f)).status, 200, f);
     assert.strictEqual((await fetch(base + '/nope')).status, 404);
