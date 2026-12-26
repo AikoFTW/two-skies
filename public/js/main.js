@@ -115,8 +115,13 @@
 
   // ---------- words ----------
   const [hers, his] = views; let sunKey = '', moonKey = '', bothNext = null;
+  const faces = views.map(v => ({ p: v.p, hm: v.el.querySelector('.hm'), s: v.el.querySelector('.s') })); let shown = '';
+  function tick(t) {                                // runs every frame, writes only when the second changes
+    const second = Math.floor(+t / 1000); if (second === shown) return; shown = second;
+    for (const f of faces) { const now = clock(f.p, t), s = two(t.getUTCSeconds()); if (f.hm.textContent !== now) f.hm.textContent = now; f.s.textContent = s; }
+  }
   function tell(t, exact) {
-    for (const v of views) v.el.querySelector('time').textContent = clock(v.p, t);
+    tick(t);
     const key = views.map(v => wall(v.p, t).day).join();
     if (key !== sunKey && exact) {
       sunKey = key;
@@ -143,9 +148,9 @@
   gsap.ticker.add(time => {
     if (held) return; const now = performance.now(), quick = now - moving < 160;
     if (dirty || now - last > 15000) { refresh(quick); last = now; dirty = quick; }
-    for (const v of views) draw(v, time);
+    tick(at()); for (const v of views) draw(v, time);
   });
   document.addEventListener('visibilitychange', () => { dirty = true; });
 
-  window.skies = { views, at(iso) { held = true; fixed = +new Date(iso); shift.m = 0; sunKey = moonKey = ''; bothNext = null; refresh(false); views.forEach(v => draw(v, 1)); return views.map(v => ({ sun: +(v.sun.alt / rad).toFixed(1), moon: +(v.moon.alt / rad).toFixed(1), full: +v.full.toFixed(2), stars: v.stars.length, text: v.el.querySelector('.info').innerText.replace(/\s+/g, ' ') })); }, go() { held = false; fixed = null; dirty = true; } };
+  window.skies = { views, at(iso) { held = true; fixed = +new Date(iso); shift.m = 0; sunKey = moonKey = ''; bothNext = null; shown = ''; refresh(false); views.forEach(v => draw(v, 1)); return views.map(v => ({ sun: +(v.sun.alt / rad).toFixed(1), moon: +(v.moon.alt / rad).toFixed(1), full: +v.full.toFixed(2), stars: v.stars.length, text: v.el.querySelector('.info').innerText.replace(/\s+/g, ' ') })); }, go() { held = false; fixed = null; dirty = true; } };
 })().catch(e => { console.error(e); document.getElementById('moon').textContent = 'وقع مشكل. عاودي حلي الصفحة.'; });
