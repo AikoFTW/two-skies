@@ -11,6 +11,8 @@
     return { h: o.hour, m: o.minute, day: Date.UTC(o.year, o.month - 1, o.day) / 864e5 };
   };
   const two = n => String(n).padStart(2, '0'), clock = (p, t) => { const w = wall(p, t); return `${two(w.h)}:${two(w.m)}`; };
+  const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'ماي', 'يونيو', 'يوليوز', 'غشت', 'شتنبر', 'أكتوبر', 'نونبر', 'دجنبر'];   // as they are said in Morocco
+  const dated = (p, t) => { const d = new Date(wall(p, t).day * 864e5); return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
   const ltr = s => `\u2066${s}\u2069`;
 
   // ---------- where the sun and moon really are ----------
@@ -49,7 +51,7 @@
   const mix = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t), css = (c, a = 1) => `rgba(${c.map(x => Math.round(Math.min(255, Math.max(0, x)))).join()},${a})`, dpr = Math.min(devicePixelRatio || 1, 2);
   function fit(v) {
     v.w = v.canvas.clientWidth; v.h = v.canvas.clientHeight; for (const c of [v.canvas, v.still, v.front]) { c.width = Math.round(v.w * dpr); c.height = Math.round(v.h * dpr); }
-    v.ground = v.h - Math.max(112, Math.min(v.h * .30, 190)); v.top = Math.max(14, v.h * .05); v.land = Land[v.p.land](v.w, v.h, v.ground);
+    v.ground = v.h - Math.max(134, Math.min(v.h * .33, 200)); v.top = Math.max(14, v.h * .05); v.land = Land[v.p.land](v.w, v.h, v.ground);
   }
   const lift = alt => alt > 0 ? Math.pow(alt / TOP, .74) : alt / TOP * 1.6;      // low suns and moons get a little more room above the roofs
   const xy = (v, { az, alt }) => [mod(az - LOW + Math.PI / 4, 2 * Math.PI) / WIDE * v.w - v.w / 6, v.ground - lift(alt) * (v.ground - v.top)];
@@ -115,10 +117,10 @@
 
   // ---------- words ----------
   const [hers, his] = views; let sunKey = '', moonKey = '', bothNext = null;
-  const faces = views.map(v => ({ p: v.p, hm: v.el.querySelector('.hm'), s: v.el.querySelector('.s') })); let shown = '';
+  const faces = views.map(v => ({ p: v.p, hm: v.el.querySelector('.hm'), s: v.el.querySelector('.s'), date: v.el.querySelector('.date') })); let shown = '';
   function tick(t) {                                // runs every frame, writes only when the second changes
     const second = Math.floor(+t / 1000); if (second === shown) return; shown = second;
-    for (const f of faces) { const now = clock(f.p, t), s = two(t.getUTCSeconds()); if (f.hm.textContent !== now) f.hm.textContent = now; f.s.textContent = s; }
+    for (const f of faces) { const now = clock(f.p, t), s = two(t.getUTCSeconds()); if (f.hm.textContent !== now) { f.hm.textContent = now; f.date.textContent = dated(f.p, t); } f.s.textContent = s; }
   }
   function tell(t, exact) {
     tick(t);
