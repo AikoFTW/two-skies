@@ -12,6 +12,7 @@
   <% for (const [id, s] of Object.entries(skies)) { %>
   <section id="<%= id %>">
     <canvas aria-hidden="true"></canvas>
+    <button type="button" class="hear" aria-pressed="false" aria-label="سمعي <%= s.title %>"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="currentColor"/><path class="wave" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="mute" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
     <div class="info">
       <h2><%= s.title %></h2>
       <p class="date"></p>
@@ -29,7 +30,6 @@
   <div id="scrub">
     <input id="slide" type="range" min="-720" max="720" step="1" value="0" dir="ltr" aria-label="بدلي الوقت">
     <button type="button" id="now">دابا</button>
-    <button type="button" id="sound" aria-pressed="false" aria-label="الصوت"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z" fill="currentColor"/><path class="wave" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="mute" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
   </div>
 </footer>
 <!-- Weather data by Open-Meteo.com, CC BY 4.0 -->

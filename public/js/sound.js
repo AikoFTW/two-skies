@@ -1,7 +1,7 @@
 'use strict';
-// Soft sounds, made from scratch in the browser: no recordings. Her place is in one ear, his in the other.
+// Soft sounds, made from scratch in the browser: no recordings. One place plays at a time.
 const Sound = (() => {
-  const { sin, PI, random, min, max, exp, abs } = Math; let ctx, master, room, on = false, beds;
+  const { sin, PI, random, min, max, exp, abs } = Math; let ctx, master, room, on = null, beds;                // on: the place you are listening to
   const loop = (seconds, make) => {              // a sound that repeats without a seam
     const sr = ctx.sampleRate, n = seconds * sr | 0, fade = sr * .6 | 0, raw = make(n + fade, sr), b = ctx.createBuffer(1, n, sr), d = b.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = i < fade ? raw[i] * Math.sqrt(i / fade) + raw[n + i] * Math.sqrt(1 - i / fade) : raw[i]; return b;
@@ -30,15 +30,15 @@ const Sound = (() => {
     room = ctx.createConvolver(); const n = ctx.sampleRate * 1.6 | 0, ir = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (random() * 2 - 1) * Math.pow(1 - i / n, 3.2); } room.buffer = ir; const wet = ctx.createGain(); wet.gain.value = .22; room.connect(wet); wet.connect(master);
     const tapes = { rain: loop(7, rain), drizzle: loop(8, drizzle), crickets: loop(9, crickets), wind: loop(11, wind) };
     beds = Object.fromEntries(ids.map((id, k) => {
-      const out = ctx.createGain(), side = k ? -.55 : .55; if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = side; out.connect(p); p.connect(master); } else out.connect(master);
-      const bed = { out, birds: 0, next: 0 }; for (const name in tapes) { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = tapes[name]; s.loop = true; s.playbackRate.value = k ? .96 : 1; g.gain.value = 0; s.connect(g); g.connect(out); if (name === 'crickets') { const send = ctx.createGain(); send.gain.value = .35; g.connect(send); send.connect(room); } s.start(0, k * 2.3); bed[name] = g; } return [id, bed];
+      const out = ctx.createGain(); out.gain.value = 0; out.connect(master); const echo = ctx.createGain(); out.connect(echo); echo.gain.value = .3; echo.connect(room);
+      const bed = { out, birds: 0, next: 0 }; for (const name in tapes) { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = tapes[name]; s.loop = true; s.playbackRate.value = k ? .96 : 1; g.gain.value = 0; s.connect(g); g.connect(out); s.start(0, k * 2.3); bed[name] = g; } return [id, bed];
     }));
   }
   function bird(bed) {                           // one short phrase, never the same twice
     const kind = random(), base = 2300 + random() * 1700, notes = kind < .35 ? 6 : 2 + (random() * 3 | 0), loud = (.13 + random() * .15) * (.35 + .65 * bed.birds); let t = ctx.currentTime + .05;
     for (let i = 0; i < notes; i++) {
       const o = ctx.createOscillator(), g = ctx.createGain(), len = kind < .35 ? .055 : .10 + random() * .13, f = base * (kind < .35 ? 1.12 : [1, 1.19, .89, 1.33][random() * 4 | 0]); o.frequency.setValueAtTime(f * (1.02 + random() * .1), t); o.frequency.exponentialRampToValueAtTime(f * (random() < .5 ? .80 : 1.24), t + len);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + len * .25); g.gain.exponentialRampToValueAtTime(.0004, t + len); o.connect(g); g.connect(bed.out); g.connect(room); o.start(t); o.stop(t + len + .02); t += len + (kind < .35 ? .03 : .05 + random() * .09);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t + len * .25); g.gain.exponentialRampToValueAtTime(.0004, t + len); o.connect(g); g.connect(bed.out); o.start(t); o.stop(t + len + .02); t += len + (kind < .35 ? .03 : .05 + random() * .09);
     }
   }
   // What each place sounds like right now. sun in degrees, rising: the sun is on its way up.
@@ -48,11 +48,13 @@ const Sound = (() => {
     return { rain: wet && Math.pow(min(1, max(0, (wet - .12) / .88)), 1.35) * .62 + .015, drizzle: wet && .42 * (1 - wet * .75), crickets: .62 * night * quiet, wind: .05 + min(.34, blow / 85), birds: max(dawn, day) * (wet ? .35 : k === 'snow' ? .2 : 1) };
   }
   function set(id, place) { if (!beds) return; const m = mix(place), b = beds[id], t = ctx.currentTime; for (const n of ['rain', 'drizzle', 'crickets', 'wind']) b[n].gain.setTargetAtTime(m[n], t, .5); b.birds = m.birds; }
-  function step() { if (!on || !beds || ctx.state !== 'running') return; for (const b of Object.values(beds)) if (b.birds > .03 && ctx.currentTime > b.next) { if (b.next) bird(b); b.next = ctx.currentTime + (.5 + random() * 1.9) / max(.2, b.birds); } }
-  async function toggle(ids) {
-    if (!ctx) start(ids); on = !on; if (on) await ctx.resume(); const t = ctx.currentTime; master.gain.cancelScheduledValues(t); master.gain.setTargetAtTime(on ? .85 : 0, t, on ? .5 : .2);
-    if (!on) setTimeout(() => { if (!on) ctx.suspend(); }, 1200); return on;
+  function step() { if (!on || !beds || ctx.state !== 'running') return; const b = beds[on]; if (b.birds > .03 && ctx.currentTime > b.next) { if (b.next) bird(b); b.next = ctx.currentTime + (.5 + random() * 1.9) / max(.2, b.birds); } }
+  async function play(id, ids) {                 // id: a place, or null for silence
+    if (!ctx) { if (!id) return; start(ids); master.gain.value = .85; }
+    on = id; if (on) await ctx.resume(); const t = ctx.currentTime;
+    for (const k in beds) { const g = beds[k].out.gain; g.cancelScheduledValues(t); g.setTargetAtTime(k === on ? 1 : 0, t, k === on ? .45 : .18); }
+    if (!on) setTimeout(() => { if (!on) ctx.suspend(); }, 1200);
   }
   const rest = hidden => { if (ctx && on) hidden ? ctx.suspend() : ctx.resume(); };
-  return { toggle, set, step, rest, mix, get on() { return on; }, get graph() { return { ctx, master }; } };
+  return { play, set, step, rest, mix, get on() { return on; }, get graph() { return { ctx, master }; } };
 })();

@@ -24,7 +24,9 @@ input::-moz-range-track{height:4px;border-radius:2px;background:#3b4a78}
 input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-11px;border-radius:50%;background:#ffeec9;border:0}
 input::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:#ffeec9;border:0}
 button{min-width:72px;min-height:44px;border:0;border-radius:22px;background:#ffeec9;color:#1a2244;font:inherit;padding-top:3px;cursor:pointer}
-#sound{min-width:44px;width:44px;padding:0;display:grid;place-items:center;background:#1b2547;color:#c9d3f2}#sound .wave,#sound[aria-pressed=true] .mute{display:none}#sound[aria-pressed=true]{background:#ffeec9;color:#1a2244}#sound[aria-pressed=true] .wave{display:block}
+.hear{position:absolute;top:14px;left:14px;min-width:48px;width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;display:grid;place-items:center;background:#0b1230b3;color:#fff;transition:background .25s,color .25s}
+section:first-child .hear{top:max(14px,env(safe-area-inset-top))}
+.hear .wave,.hear[aria-pressed=true] .mute{display:none}.hear[aria-pressed=true]{background:#ffeec9;color:#1a2244}.hear[aria-pressed=true] .wave{display:block}
 button:disabled{background:#1b2547;color:#8f9cc8;cursor:default}
 :focus-visible{outline:3px solid #ffb25e;outline-offset:3px;border-radius:22px}
 .lost{padding:80px 20px}a{color:inherit}

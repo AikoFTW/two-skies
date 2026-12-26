@@ -178,7 +178,11 @@
     dirty = true;
   }
   learn(); setInterval(learn, 6e4);
-  const horn = $('#sound'); horn.addEventListener('click', async () => { horn.setAttribute('aria-pressed', await Sound.toggle(views.map(v => v.id))); dirty = true; });
+  const horns = views.map(v => v.el.querySelector('.hear'));
+  horns.forEach((horn, i) => horn.addEventListener('click', () => {
+    const id = Sound.on === views[i].id ? null : views[i].id; Sound.play(id, views.map(v => v.id)); dirty = true;
+    horns.forEach((h, k) => h.setAttribute('aria-pressed', views[k].id === id));
+  }));
 
   window.skies = { views, set weather(w) { weather = w; learned = Date.now() + 9e8; dirty = true; }, at(iso) { held = true; fixed = +new Date(iso); shift.m = 0; sunKey = moonKey = ''; bothNext = null; shown = ''; refresh(false); views.forEach(v => draw(v, 1)); return views.map(v => ({ sun: +(v.sun.alt / rad).toFixed(1), moon: +(v.moon.alt / rad).toFixed(1), full: +v.full.toFixed(2), stars: v.stars.length, text: v.el.querySelector('.info').innerText.replace(/\s+/g, ' ') })); }, go() { held = false; fixed = null; dirty = true; } };
 })().catch(e => { console.error(e); document.getElementById('moon').textContent = 'وقع مشكل. عاودي حلي الصفحة.'; });
